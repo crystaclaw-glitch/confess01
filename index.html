@@ -282,7 +282,9 @@ $('#sealed').onclick=reveal;$('#sealed').onkeydown=e=>{if(e.key==='Enter')reveal
 function petals(){if($('.petal'))return;for(let i=0;i<16;i++){const p=document.createElement('i');p.className='petal';p.style.cssText=`left:${Math.random()*100}%;animation-duration:${7+Math.random()*7}s;animation-delay:${-Math.random()*10}s;scale:${.6+Math.random()}`;$('#s6').appendChild(p)}}
 
 /* yes */
-$$('.yes').forEach(b=>b.onclick=()=>{show(5);[0,300,700].forEach(t=>setTimeout(()=>confetti(),t));});
+let sent=false;
+$$('.yes').forEach(b=>b.onclick=()=>{show(5);[0,300,700].forEach(t=>setTimeout(()=>confetti(),t));
+ if(!sent){sent=true;fetch('/api/yes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({choice:b.textContent})}).catch(()=>{})}});
 
 /* confetti + glitter */
 const cv=$('#cv'),cx=cv.getContext('2d');let P=[],run=false;
