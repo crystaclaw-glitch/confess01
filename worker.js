@@ -1,30 +1,95 @@
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname !== "/api/yes") return env.ASSETS.fetch(request);
-    if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
+
+    if (url.pathname !== "/api/yes") {
+      return env.ASSETS.fetch(request);
+    }
+
+    if (request.method !== "POST") {
+      return new Response("Method not allowed", { status: 405 });
+    }
 
     let choice = "";
-    try { ({ choice } = await request.json()); } catch {}
-    const allowed = ["Obviously, Yes!", "Fine, Let's Make It Official!"];
-    if (!allowed.includes(choice)) return new Response("Bad request", { status: 400 });
 
-    const token = String(env.TG_BOT_TOKEN || "").trim().replace(/^["']+|["']+$/g, "").replace(/^bot/i, "");
-    if (!/^\d{8,12}:[A-Za-z0-9_-]{30,50}$/.test(token)) return new Response(`Format token salah. panjang=${token.length}, awal="${token.slice(0,3)}", akhir="${token.slice(-1)}"`, { status: 500 });
+    try {
+      ({ choice } = await request.json());
+    } catch {
+      return new Response("Invalid JSON", { status: 400 });
+    }
+
+    const allowed = [
+      "Obviously, Yes!",
+      "Fine, Let's Make It Official!"
+    ];
+
+    if (!allowed.includes(choice)) {
+      return new Response("Bad request", { status: 400 });
+    }
+
+    const token = String(env.TG_BOT_TOKEN || "").trim();
     const chat = String(env.TG_CHAT_ID || "").trim();
-    if (!token) return new Response("TG_BOT_TOKEN belum terbaca di Worker", { status: 500 });
-    if (!chat) return new Response("TG_CHAT_ID belum terbaca di Worker", { status: 500 });
+
+    if (!token || !chat) {
+      return new Response("Telegram credentials missing", {
+        status: 500
+      });
+    }
 
     const time = new Intl.DateTimeFormat("id-ID", {
-      dateStyle: "full", timeStyle: "short", timeZone: "Asia/Jakarta"
+      dateStyle: "full",
+      timeStyle: "short",
+      timeZone: "Asia/Jakarta"
     }).format(new Date());
-    const text = `💌 DIA JAWAB YES! ♡\n\nDia pencet: "${choice}"\n${time} WIB`;
 
-    const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chat, text })
-    });
-    return new Response(r.ok ? null : await r.text(), { status: r.ok ? 204 : 502 });
+    const message =
+      `💌 DIA JAWAB YES! ♡\n\n` +
+      `Dia pencet: "${choice}"\n` +
+      `${time} WIB`;
+
+    try {
+      const response = await fetch(
+        `https://api.telegram.org/bot${token}/sendMessage`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            chat_id: chat,
+            text: message
+          })
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.ok) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            telegram_error: result.description || "Telegram API failed"
+          }),
+          {
+            status: 502,
+            headers: {
+              "Content-Type": "application/json"
+            }
+          }
+        );
+      }
+
+      return new Response(null, { status: 204 });
+
+    } catch (error) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: "Failed to connect to Telegram"
+        }),
+        { status: 502 }
+      );
+    }
   }
 };
