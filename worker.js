@@ -11,10 +11,11 @@ export default {
       return new Response("Method not allowed", { status: 405 });
     }
 
-    let choice = "";
+    let choice;
 
     try {
-      ({ choice } = await request.json());
+      const body = await request.json();
+      choice = body.choice;
     } catch {
       return new Response("Invalid JSON", { status: 400 });
     }
@@ -82,7 +83,7 @@ export default {
 
       return new Response(null, { status: 204 });
 
-    } catch (error) {
+    } catch {
       return new Response(
         JSON.stringify({
           success: false,
