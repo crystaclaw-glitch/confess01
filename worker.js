@@ -9,7 +9,8 @@ export default {
     const allowed = ["Obviously, Yes!", "Fine, Let's Make It Official!"];
     if (!allowed.includes(choice)) return new Response("Bad request", { status: 400 });
 
-    const token = String(env.TG_BOT_TOKEN || "").trim().replace(/^bot/i, "");
+    const token = String(env.TG_BOT_TOKEN || "").trim().replace(/^["']+|["']+$/g, "").replace(/^bot/i, "");
+    if (!/^\d{8,12}:[A-Za-z0-9_-]{30,50}$/.test(token)) return new Response(`Format token salah. panjang=${token.length}, awal="${token.slice(0,3)}", akhir="${token.slice(-1)}"`, { status: 500 });
     const chat = String(env.TG_CHAT_ID || "").trim();
     if (!token) return new Response("TG_BOT_TOKEN belum terbaca di Worker", { status: 500 });
     if (!chat) return new Response("TG_CHAT_ID belum terbaca di Worker", { status: 500 });
