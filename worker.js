@@ -19,6 +19,6 @@ export default {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chat_id: env.TG_CHAT_ID, text })
     });
-    return new Response(null, { status: r.ok ? 204 : 502 });
+    return new Response(await r.text(), { status: r.ok ? 204 : 502 });
   }
 };
